@@ -360,6 +360,8 @@ set(KLEIDIAI_FILES_SVE_ASM
     kai/ukernels/matmul/pack/kai_rhs_pack_kxn_x16p16vsx2bx16_x16_x16_sve_asm.S
     kai/ukernels/matmul/pack/kai_rhs_pack_kxn_x32p4vlx1b_x32_x32_sve.c
     kai/ukernels/matmul/pack/kai_rhs_pack_kxn_x32p4vlx1b_x32_x32_sve_asm.S
+    kai/ukernels/softmax/softmax_f32_f32/kai_softmax_f32_f32_1d_sve_fexpa.c
+    kai/ukernels/softmax/softmax_f32_f32/kai_softmax_f32_f32_1d_sve_fexpa_asm.S
 )
 
 set(KLEIDIAI_FILES_SVE_DOTPROD_ASM
@@ -612,6 +614,8 @@ set(KLEIDIAI_FILES_SME_ASM
     kai/ukernels/matmul/pack/kai_rhs_pack_nxk_f32p2vlx1biasf32_f32_f32_sme_asm.S
     kai/ukernels/matmul/pack/kai_rhs_pack_nxk_x16p2vlx2b_x16_x16_sme.c
     kai/ukernels/matmul/pack/kai_rhs_pack_nxk_x16p2vlx2b_x16_x16_sme_asm.S
+    kai/ukernels/softmax/softmax_f32_f32/kai_softmax_f32_f32_1d_qmx.c
+    kai/ukernels/softmax/softmax_f32_f32/kai_softmax_f32_f32_1d_qmx_asm.S
 )
 
 set(KLEIDIAI_FILES_SME
@@ -754,6 +758,8 @@ set(KLEIDIAI_FILES_SME2_ASM
     kai/ukernels/matmul/pack/kai_lhs_pack_bf16p2vlx2_f32_sme2_asm.S
     kai/ukernels/matmul/pack/kai_matmul_pack_lhs_mxk_x16p4vsx2_x16_sme2.c
     kai/ukernels/matmul/pack/kai_matmul_pack_lhs_mxk_x16p4vsx2_x16_sme2_asm.S
+    kai/ukernels/softmax/softmax_f32_f32/kai_softmax_f32_f32_1d_sme2.c
+    kai/ukernels/softmax/softmax_f32_f32/kai_softmax_f32_f32_1d_sme2_asm.S
 )
 
 set(KLEIDIAI_FILES_SME2P1_MOP4_ASM
