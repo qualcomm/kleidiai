@@ -10,6 +10,7 @@
 
 #include "kai_lhs_quant_pack_qsi8d32p_f32_neon.h"
 
+#include <arm_neon.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -99,29 +100,36 @@ void kai_run_lhs_quant_pack_qsi8d32p_f32_neon(
         lhs_packed_scales += (m_idx % mr);
 
         for (size_t block_idx = 0; block_idx < num_blocks; block_idx++) {
-            // Maximum absolute value of the block elements
-            float amax = 0.0F;
-
-            for (size_t bl_idx = 0; bl_idx < bl; bl_idx++) {
-                amax = KAI_MAX(amax, fabsf(lhs_ptr[bl_idx]));
+            // NEON absmax: 4× unrolled, process 16 floats per iteration
+            float32x4_t vmax0 = vdupq_n_f32(0.f);
+            float32x4_t vmax1 = vdupq_n_f32(0.f);
+            float32x4_t vmax2 = vdupq_n_f32(0.f);
+            float32x4_t vmax3 = vdupq_n_f32(0.f);
+            for (size_t i = 0; i < bl; i += 16) {
+                vmax0 = vmaxq_f32(vmax0, vabsq_f32(vld1q_f32(lhs_ptr + i +  0)));
+                vmax1 = vmaxq_f32(vmax1, vabsq_f32(vld1q_f32(lhs_ptr + i +  4)));
+                vmax2 = vmaxq_f32(vmax2, vabsq_f32(vld1q_f32(lhs_ptr + i +  8)));
+                vmax3 = vmaxq_f32(vmax3, vabsq_f32(vld1q_f32(lhs_ptr + i + 12)));
             }
+            vmax0 = vmaxq_f32(vmaxq_f32(vmax0, vmax1), vmaxq_f32(vmax2, vmax3));
+            float amax = vmaxvq_f32(vmax0);
 
             const float sf = amax / ((1 << 7) - 1);
-
             const float sf_inv = sf ? 1.0F / sf : 0.0F;
 
+            // NEON quantize: 4 floats → 4 INT8 per iteration
+            float32x4_t vsf_inv = vdupq_n_f32(sf_inv);
             for (size_t bl_idx = 0; bl_idx < bl; bl_idx += kr) {
-                for (size_t kr_idx = 0; kr_idx < kr; ++kr_idx) {
-                    int32_t v0_s32 = (int32_t)(roundf(lhs_ptr[kr_idx] * sf_inv));
-                    lhs_packed_ptr[kr_idx] = (int8_t)v0_s32;
-                }
+                float32x4_t vf  = vld1q_f32(lhs_ptr);
+                int32x4_t  vi32 = vcvtnq_s32_f32(vmulq_f32(vf, vsf_inv));
+                int16x4_t  vi16 = vqmovn_s32(vi32);
+                int8x8_t   vi8  = vqmovn_s16(vcombine_s16(vi16, vi16));
+                vst1_lane_s32((int32_t*)lhs_packed_ptr, vreinterpret_s32_s8(vi8), 0);
                 lhs_ptr += kr;
                 lhs_packed_ptr += mr * kr;
             }
 
-            // Num_blocks (rows) x Mr (cols)
             lhs_packed_scales[0] = kai_cast_f16_f32(sf);
-
             lhs_packed_scales += mr;
         }
         if (((m_idx + 1) % mr) == 0) {
